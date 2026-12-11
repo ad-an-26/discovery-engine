@@ -42,6 +42,11 @@ TAG_FIELDS = ["primary_theme", "category", "stated_return_intent",
               "nothing_went_wrong", "alternative_mentioned"]
 
 
+RETURN_INTENTS = ("will_not_return", "will_return", "not_stated")
+CATEGORIES = ("cleaning", "ac", "salon", "plumbing", "electrical", "appliance", "painting",
+              "maid_or_instahelp", "other", None)
+
+
 def build_prompt(codebook):
     themes = "\n".join(f"- {k}: {v}" for k, v in codebook.items())
     return f"""You tag one public comment about a home services app in India.
@@ -177,6 +182,14 @@ def validate(tag, text, codebook):
     if tag.get("primary_theme") not in codebook:
         tag["primary_theme"] = "other"
         tag["theme_corrected"] = True
+    # the model sometimes puts a value from one field into another, so check each fixed list
+    if tag.get("stated_return_intent") not in RETURN_INTENTS:
+        tag["stated_return_intent"] = "not_stated"
+        tag["intent_corrected"] = True
+    if tag.get("category") not in CATEGORIES:
+        tag["category"] = None
+    nf = tag.get("nothing_went_wrong")
+    tag["nothing_went_wrong"] = nf is True or str(nf).strip().lower() == "true"
     return tag
 
 
@@ -191,11 +204,11 @@ def tag_texts(texts, codebook, api_key=None, model=None, workers=6):
     def one(text):
         k = _key(text, codebook)
         if client and k in cache and cache[k].get("mode") == "llm":
-            return cache[k]
+            return validate(dict(cache[k]), text, codebook)
         try:
             tag = llm_tag(client, model, prompt, text) if client else stub_tag(text, codebook)
         except Exception as e:
-            tag = dict(stub_tag(text, codebook), error=str(e)[:120])
+            tag = dict(stub_tag(text, codebook), error=re.sub(r"sk-\S+", "[key]", str(e))[:120])
         tag = validate(tag, text, codebook)
         tag["_k"] = k
         return tag

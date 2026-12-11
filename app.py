@@ -18,7 +18,7 @@ def secret(name):
 
 
 OPENAI_KEY, APIFY_TOKEN = secret("OPENAI_API_KEY"), secret("APIFY_TOKEN")
-MAX_TAG_PER_RUN = int(os.environ.get("MAX_TAG_PER_RUN", 150))
+MAX_TAG_PER_RUN = int(os.environ.get("MAX_TAG_PER_RUN", 900))
 MAX_TRY_PER_SESSION = int(os.environ.get("MAX_TRY_PER_SESSION", 30))
 
 ss = st.session_state
@@ -100,6 +100,10 @@ with tabs[2]:
             ss.tagged = E.tag_frame(sample, cb, api_key=OPENAI_KEY)
     if ss.tagged is not None:
         t = ss.tagged
+        failed = int(t["error"].notna().sum()) if "error" in t else 0
+        if failed:
+            st.warning(f"The LLM call failed for {failed} of {len(t)} reviews. Those tags come from simple "
+                       "keyword rules, not the model.")
         a, b, c = st.columns(3)
         a.metric("Tagged", len(t))
         b.metric("Evidence quote found in review", f'{t["quote_valid"].mean():.0%}')
@@ -185,5 +189,7 @@ with tabs[6]:
             ss.tries += 1
             tag = E.tag_texts([E.clean(txt)], ss.codebook, api_key=OPENAI_KEY)[0]
             tag.pop("_k", None)
+            if "error" in tag:
+                st.warning("The LLM call failed, so this tag comes from simple keyword rules, not the model.")
             st.json(tag)
             st.caption(f'Branch of the metric tree: {E.BRANCH.get(tag.get("primary_theme"), "other")}')

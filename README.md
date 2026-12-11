@@ -1,3 +1,9 @@
+---
+title: Home services discovery engine
+sdk: docker
+app_port: 8501
+pinned: false
+---
 # Discovery engine
 
 Streamlit app that collects public home services reviews, tags them, scores themes and checks itself against a hand labelled golden set.
@@ -16,7 +22,7 @@ Keys live only in Secrets. Never commit them to the repo.
 
 ## Optional settings (same Secrets box)
 - `OPENAI_MODEL` model name for tagging (default gpt-4o-mini)
-- `MAX_TAG_PER_RUN` cap on reviews tagged per click (default 150)
+- `MAX_TAG_PER_RUN` cap on reviews tagged per click (default 900)
 - `MAX_TRY_PER_SESSION` cap on pasted comments per visitor (default 30)
 
 ## Run locally
