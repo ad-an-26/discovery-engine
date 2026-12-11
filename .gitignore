@@ -1,0 +1,9 @@
+.env
+.env.*
+.streamlit/secrets.toml
+tag_cache.jsonl
+__pycache__/
+.venv/
+.claude/
+.DS_Store
+original_seed/
