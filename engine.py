@@ -23,6 +23,7 @@ CODEBOOK = {
     "availability_coverage": "Cannot find a slot, area not served, professional not available when wanted",
     "satisfied_or_repeat": "Happy with the job, or says they will or did book again",
     "switched_elsewhere": "Mentions another app, a local professional or doing it themselves instead",
+    "professional_conduct": "Rude, unhygienic or unprofessional behaviour by the professional who came to do the job",
     "other": "None of the above",
 }
 
@@ -35,6 +36,7 @@ BRANCH = {  # theme -> branch of the R90 tree it most affects (author judgement)
     "availability_coverage": "complete",
     "satisfied_or_repeat": "recall",
     "switched_elsewhere": "choose",
+    "professional_conduct": "trust_carryover",
     "other": "other",
 }
 
@@ -54,9 +56,12 @@ Return a JSON object only. Use null when the text does not say. Never guess.
 
 primary_theme: exactly one id from this list
 {themes}
+If the main complaint is that support could not fix a problem, use support_dead_end, even if lateness or another problem happened first.
 category: cleaning | ac | salon | plumbing | electrical | appliance | painting | maid_or_instahelp | other | null
 stated_return_intent: will_not_return | will_return | not_stated
-nothing_went_wrong: true | false  (true only if the writer describes no problem with the job itself)
+  Use will_return or will_not_return ONLY if the writer says that they themselves will or will not use the service again.
+  Anger, praise, telling others not to use the company, or "would not recommend" are all not_stated.
+nothing_went_wrong: true | false  (false if the writer mentions any complaint at all, including one about support or the chatbot)
 alternative_mentioned: short text such as a competitor or local option, or null
 evidence_quote: an exact copy of the words from the comment that support primary_theme
 confidence: number from 0 to 1
@@ -127,7 +132,8 @@ def collect_live(apify_token, max_each=500):
 # ---------- tagging ----------
 
 def _key(text, codebook):
-    return hashlib.sha1((text + json.dumps(codebook, sort_keys=True)).encode()).hexdigest()
+    # the whole prompt is part of the key, so changing its wording re-tags instead of reusing old answers
+    return hashlib.sha1((text + build_prompt(codebook)).encode()).hexdigest()
 
 
 def _load_cache():
@@ -240,8 +246,9 @@ def star_weights(df, target_mix):
 
 # ---------- opportunity scoring ----------
 
+# professional_conduct has no judgement values yet, so it is tagged and counted but not ranked
 DEFAULT_JUDGEMENT = pd.DataFrame({
-    "theme": [k for k in CODEBOOK if k not in ("other", "satisfied_or_repeat")],
+    "theme": [k for k in CODEBOOK if k not in ("other", "satisfied_or_repeat", "professional_conduct")],
     "metric_link": [3, 4, 3, 4, 4, 4, 3],      # 1 to 5, how directly it moves R90
     "allowed_fix": [0.2, 0.8, 0.3, 1.0, 0.6, 0.7, 0.8],  # 0 to 1, solvable with no price, offer or pro changes
     "ai_fit": [0.4, 0.6, 0.3, 0.9, 0.5, 0.7, 0.7],       # 0 to 1, does AI add something a static screen cannot
