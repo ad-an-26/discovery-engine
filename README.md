@@ -6,10 +6,10 @@ pinned: false
 ---
 # Discovery engine
 
-Streamlit app that collects public home services reviews, tags them, scores themes and checks itself against a hand labelled golden set.
+I built this Streamlit app to study why home services customers do not book again. It reads public reviews, tags them, scores themes and checks itself against a hand labelled golden set.
 
 ## Deploy on Streamlit Community Cloud
-1. Create a new GitHub repo and upload all files in this folder.
+1. Create a new GitHub repo and upload the files in this folder. Leave out `.env`.
 2. Go to share.streamlit.io, choose New app, pick the repo and set the main file to `app.py`.
 3. Open Advanced settings, then Secrets, and paste:
    ```
@@ -18,7 +18,7 @@ Streamlit app that collects public home services reviews, tags them, scores them
    ```
 4. Deploy. Set the app to public so mentors can open the link.
 
-Keys live only in Secrets. Never commit them to the repo.
+Keys live only in Secrets. I never commit them to the repo.
 
 ## Optional settings (same Secrets box)
 - `OPENAI_MODEL` model name for tagging (default gpt-4o-mini)
@@ -30,4 +30,4 @@ Keys live only in Secrets. Never commit them to the repo.
 pip install -r requirements.txt
 streamlit run app.py
 ```
-Without keys the app runs in demo mode with simple keyword rules.
+Without an OpenAI key the app runs in offline mode: rule-based tags, no API call.

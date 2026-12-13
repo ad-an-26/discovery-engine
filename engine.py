@@ -12,7 +12,7 @@ import pandas as pd
 HERE = os.path.dirname(os.path.abspath(__file__))
 CACHE = os.path.join(HERE, "tag_cache.jsonl")
 
-# Draft codebook v0. Built from a small first read, so treat it as a hypothesis.
+# I built this codebook from a first read of the reviews. I treat it as a hypothesis.
 # Edit it in the app. Each theme points at a branch of the R90 tree.
 CODEBOOK = {
     "price_surprise": "Price shown early differs from price at checkout or on arrival, extra charges, fees after booking",
@@ -27,7 +27,7 @@ CODEBOOK = {
     "other": "None of the above",
 }
 
-BRANCH = {  # theme -> branch of the R90 tree it most affects (author judgement)
+BRANCH = {  # theme -> branch of the R90 tree it most affects (my judgement)
     "price_surprise": "choose",
     "late_or_cancelled": "complete",
     "package_lock_in": "choose",
@@ -149,7 +149,7 @@ def _load_cache():
 
 
 def stub_tag(text, codebook):
-    """Keyword rules. Only for demo mode when no API key is set. Not the real engine."""
+    """Rule-based tags for offline mode. No API call."""
     t = text.lower()
     rules = [("price_surprise", ["price", "charge", "cost", "expensive", "fee", "rs"]),
              ("late_or_cancelled", ["cancel", "late", "resched", "no show", "did not come", "didn't reach"]),
@@ -168,7 +168,7 @@ def stub_tag(text, codebook):
     return {"primary_theme": theme, "category": None,
             "stated_return_intent": "will_not_return" if re.search(r"never|don't use|avoid|not going to use", t) else "not_stated",
             "nothing_went_wrong": theme == "satisfied_or_repeat", "alternative_mentioned": None,
-            "evidence_quote": text[:80], "confidence": 0.3, "mode": "stub"}
+            "evidence_quote": text[:80], "confidence": 0.3, "mode": "offline"}
 
 
 def llm_tag(client, model, prompt, text):
@@ -246,7 +246,7 @@ def star_weights(df, target_mix):
 
 # ---------- opportunity scoring ----------
 
-# professional_conduct has no judgement values yet, so it is tagged and counted but not ranked
+# professional_conduct is tagged and counted. It has no judgement values, so it is not ranked.
 DEFAULT_JUDGEMENT = pd.DataFrame({
     "theme": [k for k in CODEBOOK if k not in ("other", "satisfied_or_repeat", "professional_conduct")],
     "metric_link": [3, 4, 3, 4, 4, 4, 3],      # 1 to 5, how directly it moves R90
